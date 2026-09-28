@@ -1,0 +1,58 @@
+/* PC画面用：3カラムで全体を見渡す。マウスのホバーとキーボード操作を前提にする */
+body[data-layout="pc"] { font-size: 15px; }
+
+body[data-layout="pc"] .pc-cmd,
+body[data-layout="pc"] .pc-result {
+  display: grid;
+  grid-template-columns: minmax(250px, 300px) minmax(0, 1fr) minmax(300px, 360px);
+  gap: 14px;
+  padding: 14px;
+  max-width: 1480px;
+  margin: 0 auto;
+  align-items: start;
+}
+body[data-layout="pc"] .pc-result { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); }
+body[data-layout="pc"] .col { display: grid; gap: 14px; min-width: 0; }
+body[data-layout="pc"] .col-r { position: sticky; top: 62px; max-height: calc(100vh - 76px); overflow-y: auto; padding-bottom: 4px; }
+body[data-layout="pc"] .sticky-close { position: sticky; bottom: 0; background: linear-gradient(180deg, transparent, var(--sky2) 30%); padding-top: 8px; }
+
+/* 牧場は大きく。クリックの気持ちよさを最優先 */
+body[data-layout="pc"] .pasture { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); min-height: 260px; gap: 10px; padding: 18px; }
+body[data-layout="pc"] .sheep-svg { max-width: 96px; }
+body[data-layout="pc"] .sheep-svg.lamb { max-width: 62px; }
+
+/* パイプライン図：上段ウール、下段肉 */
+body[data-layout="pc"] .pipe-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 82px minmax(0, 1fr) 82px minmax(0, 1fr) 82px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 6px;
+  border-radius: 6px;
+}
+body[data-layout="pc"] .pipe-wool { background: rgba(255, 244, 214, 0.08); }
+body[data-layout="pc"] .pipe-meat { background: rgba(255, 170, 160, 0.08); }
+body[data-layout="pc"] .route { background: repeating-linear-gradient(90deg, #5b64a8 0 8px, transparent 8px 14px) center / 100% 3px no-repeat; }
+body[data-layout="pc"] .pipe-extra { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 0.9rem; }
+body[data-layout="pc"] .pipe-extra .route { flex-direction: row; background: none; }
+
+body[data-layout="pc"] .pc-setup,
+body[data-layout="pc"] .pc-year { max-width: 980px; margin: 0 auto; padding: 20px 16px 40px; }
+body[data-layout="pc"] .breeds { grid-template-columns: repeat(3, 1fr); }
+
+body[data-layout="pc"] .sheep:focus-visible,
+body[data-layout="pc"] button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+@media (max-width: 1180px) {
+  body[data-layout="pc"] .pc-cmd { grid-template-columns: minmax(240px, 280px) minmax(0, 1fr); }
+  body[data-layout="pc"] .col-r { grid-column: 1 / -1; position: static; max-height: none; display: grid; grid-template-columns: 1fr 1fr; }
+  body[data-layout="pc"] .col-r .sticky-close { grid-column: 1 / -1; }
+  body[data-layout="pc"] .pc-result { grid-template-columns: 1fr 1fr; }
+}
+
+body[data-layout="pc"] .node b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.82rem; }
+body[data-layout="pc"] .route .stepper button { width: 24px; height: 24px; font-size: 0.85rem; }
+body[data-layout="pc"] .route .stepper output { min-width: 1.8em; }
+body[data-layout="pc"] .sticky-close .closebar { display: grid; grid-template-columns: auto 1fr; }
+body[data-layout="pc"] .sticky-close .closebar small { grid-column: 1 / -1; text-align: center; }

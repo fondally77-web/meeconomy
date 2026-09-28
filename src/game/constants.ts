@@ -82,6 +82,7 @@ export const COMPANY_CAPACITY: Record<CompanyId, number> = {
 };
 
 // ── 需要 ──
+/** 旧：ライン単位の需要（v0.6で market.ts の商品別需要に置き換え。互換のため残置） */
 export const BASE_DEMAND: Record<MarketLine, number> = { meatLine: 40, apparelLine: 30 };
 export const SEASON_FACTOR = (month: number): Record<MarketLine, number> => {
   // month: 0=4月 … 11=3月
@@ -91,9 +92,10 @@ export const SEASON_FACTOR = (month: number): Record<MarketLine, number> => {
   return { meatLine: 0.9, apparelLine: 1.2 };                   // 1-3月
 };
 export const STANCE: Record<PriceStance, { price: number; demand: number }> = {
-  aggressive: { price: 1.15, demand: 0.8 },
+  // 調整履歴#3：需要の効きを強化（旧 0.8 / 1.15）
+  aggressive: { price: 1.15, demand: 0.7 },
   standard:   { price: 1.0,  demand: 1.0 },
-  discount:   { price: 0.9,  demand: 1.15 },
+  discount:   { price: 0.9,  demand: 1.3 },
 };
 
 // ── メェーズ ──
@@ -122,8 +124,9 @@ export const PUZZLE_TIME_LIMIT = 60;
 export const PUZZLE_REWARD = 1_500;
 
 // ── スコア ──
+// 調整履歴#3：ラボ（永続強化）未実装のため1ラン内の実力に合わせて再設定（旧 150k/90k/50k/20k）
 export const RANK_THRESHOLDS: [number, string][] = [
-  [150_000,'SS'],[90_000,'S'],[50_000,'A'],[20_000,'B'],[1,'C'],
+  [80_000,'SS'],[55_000,'S'],[35_000,'A'],[15_000,'B'],[1,'C'],
 ];
 export const BONUS = {
   noDisposal: 3_000,
@@ -133,4 +136,42 @@ export const BONUS = {
   bothLinesProfit: 3_000,
   cashNeverBelow10k: 1_000,
   allMonthsProfit: 3_000,
+  contestGrandPrix: 3_000,
+  debtFree: 2_000,
+  allContracts: 2_000,
 };
+
+// ── v0.6 追加 ──
+/** 売り場に売れ残った腐らない商品の倉庫代（1個・1ヶ月） */
+export const STORAGE_FEE = 40;
+/** 金の毛玉：毛刈り1頭ごとの出現率と買取額 */
+export const GOLD_CHANCE = 0.08;
+export const GOLD_VALUE = 400;
+/** 看板羊の毛は上質：刈ると羊毛+1袋 */
+export const STAR_EXTRA_WOOL = 1;
+/** 品評会（10月末）：毛刈り回数で判定 */
+export const CONTEST_MONTH = 6;
+export const CONTEST_PRIZE = { grandPrix: 4_000, prize: 1_500, entry: 0 };
+/** メェーズ スポンサー広告（4-9月のみ） */
+export const SPONSOR_COST = [0, 1_000, 3_000] as const;
+export const SPONSOR_WIN_BOOST = [0, 0.06, 0.14] as const;
+export const SPONSOR_POINTS = [0, 1, 2] as const;
+export const SPONSOR_CHAMPION_BONUS_PER_POINT = 0.035;
+/** 借入 */
+export const LOAN_UNIT = 5_000;
+export const LOAN_INITIAL = { rate: 0.03, limit: 15_000 };
+export const CREDIT_REVIEW_MONTH = 5; // 9月末
+export const CREDIT_TABLE: { min: number; rating: 'S'|'A'|'B'|'C'; rate: number; limit: number }[] = [
+  { min: 45_000, rating: 'S', rate: 0.01, limit: 40_000 },
+  { min: 30_000, rating: 'A', rate: 0.02, limit: 30_000 },
+  { min: 15_000, rating: 'B', rate: 0.03, limit: 15_000 },
+  { min: -Infinity, rating: 'C', rate: 0.06, limit: 0 },
+];
+/** 道具ドラフトを行う月（7月・10月・1月の頭） */
+export const TOOL_DRAFT_MONTHS = [3, 6, 9];
+/** オファーの出現率（月初） */
+export const OFFER_CHANCE = 0.7;
+/** ズレ探し報奨 */
+export const PUZZLE_CAUSE_REWARD = 1_000;
+export const PUZZLE_SPEED_BONUS = 500;
+export const PUZZLE_SPEED_SEC = 15;

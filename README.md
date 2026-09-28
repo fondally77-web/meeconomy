@@ -1,16 +1,17 @@
-# メェコノミー — P1 経済エンジン
+# メェコノミー
 
-羊の神視点サプライチェーン×ラン制ローグライト『メェコノミー』の経済エンジン（UIなし）。
-設計の正は docs/01〜05（v0.5）。
+羊の神視点サプライチェーン×ラン制ローグライト『メェコノミー』。経済エンジンと、遊べるWeb版（PC表示／スマホ表示）。
+設計の正は doc/01〜05（v0.5）。v0.6の追加要素と調整結果は doc/02 §13。
 
 ## セットアップ
 ```bash
 npm install
-npm test          # 受け入れテスト17件（docs/05 §5.1準拠）
+npm test          # 受け入れテスト（エンジン17件＋v0.6追加要素）
 npm run cli       # balancedボットで12ヶ月ラン（seed指定可: npm run cli -- 42）
-npm run dev       # Web検証ビューを起動（seed変更・12ヶ月推移確認）
+npm run dev       # Web版を起動
 npm run build     # 型チェック＋Webビルド
-npx tsx sim/batch.ts  # 200シードのランク分布
+npx tsx sim/batch.ts 200   # ボット別のランク分布・倒産数
+npx tsx sim/tune.ts 0.6/0.7/1.3   # 需要倍率/強気/弱気の係数を振って比較
 ```
 
 ## 構成
@@ -22,6 +23,12 @@ npx tsx sim/batch.ts  # 200シードのランク分布
 - `src/game/ballpark.ts` … メェーズのペナントとイベント抽選
 - `src/game/puzzle/ledgerGap.ts` … 帳簿ズレパズル生成
 - `src/game/scoring.ts` … 年度決算スコア
+- `src/game/market.ts` … 商品別の需要と販売単価
+- `src/game/effects.ts` … 品種・道具・オファー・イベントの効果を合算（UIとエンジンの単一ソース）
+- `src/game/offers.ts` … オファー（選べるイベントカード）と道具ドラフト
+- `src/game/content.ts` … 品種・道具・表示名
+- `src/game/auto.ts` … おまかせ指示（UIとsimボット共通）
+- `src/web/` … Web版。`views.ts` の部品を `main.ts` がPC用（3カラム）とスマホ用（下部タブ）に並べ分ける。スタイルは `styles/base.css`・`pc.css`・`mobile.css`
 
 ## 会計設計の要点
 - **仕訳が唯一の真実**：各仕訳行が companyId（利益センタ）を持ち、各社P/Lは仕訳から導出

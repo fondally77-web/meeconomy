@@ -25,7 +25,8 @@ export type AccountId =
   | 'cash'|'inventory'|'livestock'
   | 'sales'|'cogs'|'processingCost'
   | 'feedCost'|'freight'|'fixedCost'
-  | 'disposalLoss'|'bonusIncome';
+  | 'disposalLoss'|'bonusIncome'
+  | 'loan'|'interestExpense'|'storageCost'|'otherExpense';
 
 export interface JournalLine {
   account: AccountId;
@@ -38,7 +39,8 @@ export interface JournalLine {
 
 export type SourceDocType =
   | 'BUY_LAMB'|'FEED'|'SHEAR'|'PROD'|'TRANSFER'|'SELL'
-  | 'FREIGHT'|'FUEL'|'FIXED'|'DISPOSE'|'BONUS';
+  | 'FREIGHT'|'FUEL'|'FIXED'|'DISPOSE'|'BONUS'
+  | 'LOAN'|'INTEREST'|'STORAGE'|'OFFER'|'CONTRACT'|'SPONSOR';
 
 export interface JournalEntry {
   id: string;
@@ -88,6 +90,18 @@ export interface MonthlyOrders {
   apparelRecipes: Partial<Record<ApparelRecipeId, number>>;
   priceStance: PriceStance;
   truckAssignment: Record<RouteId, number>;
+  // ── v0.6 追加（すべて省略可。省略時は従来どおり） ──
+  /** 出荷する羊をバケット別に指定（UIのクリック結果）。省略時は cd2→cd1→ready の順 */
+  shipFrom?: { ready: number; cd1: number; cd2: number };
+  /** 看板羊を刈る／出荷する */
+  shearStar?: boolean;
+  shipStar?: boolean;
+  /** 今月のオファーの選択肢 index（未選択・見送りは undefined） */
+  offerChoice?: number;
+  /** 借入(+)／返済(−)の金額 */
+  borrow?: number;
+  /** メェーズのスポンサー広告 0=なし 1=小 2=大 */
+  sponsor?: 0|1|2;
 }
 
 export interface BallparkState {
@@ -100,12 +114,51 @@ export interface BallparkState {
   leagueChampion: boolean;
   japanChampion: boolean;
   newsLog: string[];
+  sponsorPoints?: number;
 }
 
 export type EventId =
   | 'feedSpike'|'lambCheap'|'bbqBoom'|'coldWave'|'warmWinter'
   | 'craftBoom'|'tvFeature'|'roadWork'|'fuelSpike'
   | 'shearFes'|'lineTrouble'|'ledgerGap'|'championSale'|'none';
+
+export type BreedId = 'merino'|'suffolk'|'corriedale'|'blackface'|'jacob';
+export type ToolId =
+  | 'goldShears'|'coolBox'|'flyer'|'feedBag'|'spareTruck'|'sewingMaster'
+  | 'smokehouse'|'sheepdog'|'priceGun'|'cheerFlag'|'magnifier'|'spinningWheel'
+  | 'coatPattern'|'chopKnife';
+export type OfferId =
+  | 'tvSpecial'|'neighborFarm'|'craftOrder'|'deptStore'|'bbqFest'|'feedFutures'
+  | 'truckRental'|'shearMaster'|'coldStorage'|'influencer'|'woolAuction'|'farmTour';
+
+export type ModKind = 'feedMul'|'demandMul'|'priceMul'|'extraTrucks'|'shearCapAdd'|'freshAdd'|'delicaCapAdd';
+/** 一時効果（オファー由来）。fromMonth〜untilMonth（両端含む）で有効 */
+export interface Mod {
+  kind: ModKind; value: number; line?: MarketLine;
+  fromMonth: number; untilMonth: number; label: string;
+}
+
+/** 納品契約：期限までに指定商品を固定単価で納める。未達は違約金 */
+export interface Contract {
+  id: string; label: string;
+  goodsIds: GoodsId[]; qty: number; delivered: number;
+  unitPrice: number; deadlineMonth: number; penalty: number;
+  status: 'active'|'done'|'failed';
+}
+
+export interface StarSheep {
+  name: string;
+  alive: boolean;
+  bucket: 'ready'|'cd1'|'cd2';
+  shearCount: number;
+  contest?: 'grandPrix'|'prize'|'entry';
+}
+
+export type CreditRating = 'S'|'A'|'B'|'C';
+export interface FinanceState {
+  loan: number; rate: number; limit: number;
+  rating?: CreditRating; interestPaid: number;
+}
 
 export interface ActiveEvent { eventId: EventId; payload?: Record<string, number>; }
 
@@ -145,6 +198,12 @@ export interface MonthlyResult {
   soldBoxes: number;
   eventId: EventId;
   ballparkNews: string;
+  // ── v0.6 追加 ──
+  goldenFleece?: number;
+  storageFee?: number;
+  interest?: number;
+  unsoldBoxes?: number;
+  notes?: string[];
 }
 
 export type RunRank = 'C'|'B'|'A'|'S'|'SS'|'FAIL';
@@ -176,6 +235,18 @@ export interface RunState {
   gapsTotal: number;
   bankrupt: boolean;
   rngState: number; // シード付き乱数の内部状態
+  // ── v0.6 追加 ──
+  seed?: number;
+  breed?: BreedId;
+  tools?: ToolId[];
+  mods?: Mod[];
+  contracts?: Contract[];
+  offer?: OfferId;
+  toolDraft?: ToolId[];
+  finance?: FinanceState;
+  star?: StarSheep;
+  gapStreak?: number;
+  puzzleRewards?: number;
 }
 
 /** ラボ強化のうちエンジンに効くもの（P1では引数で受ける） */

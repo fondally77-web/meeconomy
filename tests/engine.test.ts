@@ -220,7 +220,7 @@ describe('スコアリング', () => {
     expect(labels).toContain('二刀流（両ライン黒字）');
     expect(labels).toContain('全月れんけつ黒字');
     expect(r.consolidatedProfitTotal).toBe(96_000);
-    expect(r.rank).toBe('S'); // 96,000+ボーナス > 90,000
+    expect(r.rank).toBe('SS'); // 96,000+ボーナス > 80,000（調整履歴#3）
     expect(r.norenEarned).toBe(Math.ceil(r.score / 1000));
   });
 

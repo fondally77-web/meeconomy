@@ -1,8 +1,13 @@
 /** 帳簿ズレボーナス — 当月の内部取引からパズルを生成。
  *  保証：正解行以外、売り手帳簿と買い手帳簿は完全一致。 */
-import type { GapType, LedgerGapPuzzle, LedgerRow, RouteId, GoodsId, CompanyId } from '../types.js';
-import { PUZZLE_TIME_LIMIT } from '../constants.js';
+import type { GapType, LedgerGapPuzzle, LedgerRow, RouteId, GoodsId, CompanyId, RunState } from '../types.js';
+import {
+  PUZZLE_TIME_LIMIT, PUZZLE_REWARD, PUZZLE_CAUSE_REWARD, PUZZLE_SPEED_BONUS, PUZZLE_SPEED_SEC,
+} from '../constants.js';
 import type { Rng } from '../rng.js';
+import { makeEntry } from '../accounting/journal.js';
+import { effective } from '../effects.js';
+import { COMPANY_LABEL } from '../content.js';
 
 const ROUTE_ENDS: Record<string, [CompanyId, CompanyId]> = {
   'farm-meat': ['farm','meat'], 'farm-wool': ['farm','wool'],
@@ -15,7 +20,9 @@ interface TransferRec { route: RouteId; goodsId: GoodsId; qty: number; unitPrice
 
 const GAP_TYPES: GapType[] = ['qty', 'price', 'duplicate', 'missing'];
 
-export function generatePuzzle(transfers: TransferRec[], rng: Rng, seq: number): LedgerGapPuzzle {
+export function generatePuzzle(
+  transfers: TransferRec[], rng: Rng, seq: number, timeLimitSec = PUZZLE_TIME_LIMIT,
+): LedgerGapPuzzle {
   // 取引の多いルートを選ぶ
   const byRoute = new Map<RouteId, TransferRec[]>();
   for (const t of transfers) {
@@ -84,11 +91,75 @@ export function generatePuzzle(transfers: TransferRec[], rng: Rng, seq: number):
     buyerRows,
     gapType,
     answerRowId,
-    timeLimitSec: PUZZLE_TIME_LIMIT,
+    timeLimitSec,
   };
 }
 
 /** 回答判定 */
 export function judgePuzzle(p: LedgerGapPuzzle, rowId: string): boolean {
   return rowId === p.answerRowId;
+}
+
+// ── v0.6：2段階目「なぜズレた？」と物語 ──
+
+export const GAP_CAUSES: Record<GapType, { label: string; hint: string }> = {
+  qty:       { label: '数え間違い', hint: '数量だけが違う' },
+  price:     { label: '値段の打ち間違い', hint: '単価が違う' },
+  duplicate: { label: '二重入力', hint: '同じ行が2回ある' },
+  missing:   { label: '記録し忘れ', hint: '片方にしか無い' },
+};
+
+const STAFF = ['ヒツジ田さん', 'メリノ課長', 'ウール山くん', 'ラム川さん', 'モコ野主任'];
+
+/** 真相の一文（誰が・なぜ）。答え合わせで表示する */
+export function puzzleStory(p: LedgerGapPuzzle): string {
+  const who = `${COMPANY_LABEL[p.buyerCompanyId]}社の${STAFF[(p.id.length + p.answerRowId.length + p.gapType.length) % STAFF.length]}`;
+  switch (p.gapType) {
+    case 'qty': return `${who}が、荷受けのとき箱を数え間違えていました。`;
+    case 'price': return `${who}が、請求書を見ながら単価を打ち間違えていました。`;
+    case 'duplicate': return `${who}が、通信が切れたと思って同じ伝票をもう一度入力していました。`;
+    case 'missing': return `${who}が、受け取った荷物を記録し忘れていました。`;
+  }
+}
+
+export interface PuzzleOutcome {
+  rowCorrect: boolean;
+  causeCorrect: boolean;
+  fast: boolean;
+  streak: number;
+  reward: number;
+  story: string;
+}
+
+/** 回答を確定して報奨を現金に入れる。s.month はすでに翌月を指しているので、仕訳は前月に計上する */
+export function resolvePuzzle(
+  s: RunState, rowId: string | null, cause: GapType | null, elapsedSec: number,
+): { next: RunState; outcome: PuzzleOutcome } {
+  const p = s.puzzle;
+  if (!p || p.solved) throw new Error('no open puzzle');
+  const next: RunState = structuredClone(s);
+  const E = effective(next);
+  const rowCorrect = rowId !== null && judgePuzzle(p, rowId);
+  const causeCorrect = rowCorrect && cause === p.gapType;
+  const fast = rowCorrect && elapsedSec <= PUZZLE_SPEED_SEC;
+  const streak = rowCorrect ? (next.gapStreak ?? 0) + 1 : 0;
+  let reward = 0;
+  if (rowCorrect) {
+    reward += PUZZLE_REWARD;
+    if (causeCorrect) reward += PUZZLE_CAUSE_REWARD;
+    if (fast) reward += PUZZLE_SPEED_BONUS;
+    reward = Math.round(reward * E.puzzleRewardMul * (1 + 0.25 * (streak - 1)));
+    next.gapsFound++;
+  }
+  next.gapStreak = streak;
+  next.puzzle = { ...p, solved: true };
+  if (reward > 0) {
+    next.cash += reward;
+    next.puzzleRewards = (next.puzzleRewards ?? 0) + reward;
+    next.journal.push(makeEntry(Math.max(0, next.month - 1), { type: 'BONUS', docId: p.id }, [
+      { account: 'cash', side: 'debit', amount: reward, companyId: 'hq' },
+      { account: 'bonusIncome', side: 'credit', amount: reward, companyId: 'hq' },
+    ]));
+  }
+  return { next, outcome: { rowCorrect, causeCorrect, fast, streak, reward, story: puzzleStory(p) } };
 }

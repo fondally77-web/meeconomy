@@ -55,6 +55,7 @@ export function balance(
 const REVENUE_ACCOUNTS: AccountId[] = ['sales', 'bonusIncome'];
 const EXPENSE_ACCOUNTS: AccountId[] = [
   'cogs', 'processingCost', 'feedCost', 'freight', 'fixedCost', 'disposalLoss',
+  'interestExpense', 'storageCost', 'otherExpense',
 ];
 
 /** 月次の各社P/L（会社視点：内部売上を含む） */

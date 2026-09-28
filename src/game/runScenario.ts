@@ -1,4 +1,4 @@
-import { judgePuzzle } from './puzzle/ledgerGap.js';
+import { resolvePuzzle } from './puzzle/ledgerGap.js';
 import { scoreRun } from './scoring.js';
 import { initRun, simulateMonth } from './simulateMonth.js';
 import type { MonthlyOrders, RunResult, RunState } from './types.js';
@@ -75,12 +75,8 @@ export function runBalancedScenario(seed: number): ScenarioReport {
     const { next, result } = simulateMonth(s, orders);
     s = next;
 
-    if (s.puzzle) {
-      const guess = s.puzzle.answerRowId;
-      if (judgePuzzle(s.puzzle, guess)) {
-        s.gapsFound++;
-        s.cash += 1500;
-      }
+    if (s.puzzle && !s.puzzle.solved) {
+      s = resolvePuzzle(s, s.puzzle.answerRowId, s.puzzle.gapType, 30).next;
     }
 
     steps.push({ monthLabel: MONTH_LABELS[result.month], result });

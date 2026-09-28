@@ -1,6 +1,6 @@
 /** メェーズ（ペナント・ヘッダーラベル）とイベント抽選 */
 import type { BallparkState, ActiveEvent, EventId } from './types.js';
-import { BRAND_BY_STANDING, CHAMPION_RATE, EVENT_TABLE, LEDGER_GAP_WINDOWS } from './constants.js';
+import { BRAND_BY_STANDING, CHAMPION_RATE, EVENT_TABLE, LEDGER_GAP_WINDOWS, SPONSOR_CHAMPION_BONUS_PER_POINT } from './constants.js';
 import type { Rng } from './rng.js';
 
 export function initBallpark(teamPower: number): BallparkState {
@@ -14,11 +14,20 @@ export function initBallpark(teamPower: number): BallparkState {
 const MONTH_JP = ['4','5','6','7','8','9','10','11','12','1','2','3'];
 
 /** 月初に呼ぶ。month: 0-11 */
-export function updateBallpark(bp: BallparkState, month: number, rng: Rng): BallparkState {
+export interface BallparkBoost { winBoost?: number; teamPowerAdd?: number }
+
+/** チーム力と応援ポイントから優勝確率を出す（UI表示にも使う） */
+export function championRate(bp: BallparkState, teamPowerAdd = 0): number {
+  const tp = bp.teamPower + teamPowerAdd;
+  const base = CHAMPION_RATE[tp] ?? Math.min(0.6, Math.max(0.1, 0.15 + (tp - 50) * 0.0175));
+  return Math.min(0.9, base + (bp.sponsorPoints ?? 0) * SPONSOR_CHAMPION_BONUS_PER_POINT);
+}
+
+export function updateBallpark(bp: BallparkState, month: number, rng: Rng, boost: BallparkBoost = {}): BallparkState {
   const b = { ...bp, newsLog: [...bp.newsLog] };
   if (month <= 5) {
-    // 4-9月：ペナント
-    const winProb = b.teamPower / 100 + (rng.next() - 0.5) * 0.2;
+    // 4-9月：ペナント（スポンサー広告で当月の勝率が上がる）
+    const winProb = (b.teamPower + (boost.teamPowerAdd ?? 0)) / 100 + (boost.winBoost ?? 0) + (rng.next() - 0.5) * 0.2;
     const delta = Math.round((winProb - 0.5) * 8); // -4〜+4
     b.savings += delta;
     b.standing = (b.savings >= 8 ? 1 : b.savings >= 4 ? 2 : b.savings >= 0 ? 3
@@ -28,7 +37,7 @@ export function updateBallpark(bp: BallparkState, month: number, rng: Rng): Ball
     b.newsLog.push(`⚾メェーズ、${MONTH_JP[month]}月は${delta >= 0 ? '勝ち越し' : '負け越し'}で${b.standing}位（貯金${b.savings}）`);
   } else if (month === 6) {
     // 10月：優勝判定
-    const rate = CHAMPION_RATE[b.teamPower] ?? 0.15;
+    const rate = championRate(b, boost.teamPowerAdd);
     const inRace = b.standing <= 3;
     b.leagueChampion = inRace && rng.next() < rate / (b.standing === 1 ? 0.9 : 1.2);
     if (b.leagueChampion) {

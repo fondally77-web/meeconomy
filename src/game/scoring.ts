@@ -28,6 +28,10 @@ export function scoreRun(s: RunState, seed: number): RunResult {
 
   if (s.history.every(m => m.cashEnd >= 10_000)) bonuses.push({ label: '資金余裕（現金1万G未満なし）', amount: BONUS.cashNeverBelow10k });
   if (s.history.every(m => m.consolidatedProfit > 0)) bonuses.push({ label: '全月れんけつ黒字', amount: BONUS.allMonthsProfit });
+  if (s.star?.contest === 'grandPrix') bonuses.push({ label: `品評会グランプリ（${s.star.name}）`, amount: BONUS.contestGrandPrix });
+  if (s.finance && s.finance.interestPaid > 0 && s.finance.loan === 0) bonuses.push({ label: '借金完済', amount: BONUS.debtFree });
+  const contracts = s.contracts ?? [];
+  if (contracts.length > 0 && contracts.every(c => c.status === 'done')) bonuses.push({ label: '契約すべて達成', amount: BONUS.allContracts });
 
   const score = total + bonuses.reduce((t, b) => t + b.amount, 0);
   let rank: RunRank = 'FAIL';
